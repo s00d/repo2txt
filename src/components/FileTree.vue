@@ -259,7 +259,7 @@ onUnmounted(() => {
   }
 });
 
-watch(visibleRows, (newRows, oldRows) => {
+watch(visibleRows, () => {
   // При изменении списка узлов не сбрасываем скролл (лучше UX)
   // Но убеждаемся, что контейнер обновлен для правильного расчета видимого диапазона
   if (scrollElement.value) {
