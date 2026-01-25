@@ -21,6 +21,7 @@
 import { ref } from 'vue';
 import { writeText } from '@tauri-apps/plugin-clipboard-manager';
 import { Copy, Check, Loader2 } from 'lucide-vue-next';
+import { useTimeoutFn } from '@vueuse/core';
 import {
   isPermissionGranted,
   requestPermission,
@@ -71,6 +72,15 @@ const props = withDefaults(defineProps<Props>(), {
 const copied = ref(false);
 const isCopying = ref(false);
 
+// Используем useTimeoutFn для автоматической очистки
+const { start: startResetTimer, stop: stopResetTimer } = useTimeoutFn(
+  () => {
+    copied.value = false;
+  },
+  props.resetDelay,
+  { immediate: false }
+);
+
 const checkAndRequestPermission = async (): Promise<boolean> => {
   let permissionGranted = await isPermissionGranted();
   
@@ -116,9 +126,8 @@ const handleCopy = async (event?: Event) => {
     await showNotification(props.notificationTitle, props.notificationBody);
     
     // Сбрасываем состояние через указанное время
-    setTimeout(() => {
-      copied.value = false;
-    }, props.resetDelay);
+    stopResetTimer(); // Останавливаем предыдущий таймер, если есть
+    startResetTimer(); // Запускаем новый таймер
   } catch (error) {
     console.error('Failed to copy:', error);
     const errorMessage = error instanceof Error ? error.message : String(error);

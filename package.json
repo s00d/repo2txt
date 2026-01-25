@@ -1,7 +1,7 @@
 {
   "name": "repo2txt",
   "private": true,
-  "version": "2.0.5",
+  "version": "2.0.6",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -18,16 +18,17 @@
     "@tauri-apps/plugin-notification": "~2",
     "@tauri-apps/plugin-opener": "^2",
     "@tauri-apps/plugin-store": "^2.4.2",
+    "@vueuse/core": "^14.1.0",
     "highlight.js": "^11.11.1",
     "lucide-vue-next": "^0.563.0",
     "pinia": "^3.0.4",
     "tailwindcss": "^4.1.18",
-    "vue": "^3.5.27"
+    "vue": "^3.5.27",
+    "zod": "^4.3.6"
   },
   "devDependencies": {
     "@tailwindcss/vite": "^4.1.18",
     "@tauri-apps/cli": "^2",
-    "@types/highlight.js": "^10.1.0",
     "@vitejs/plugin-vue": "^6.0.3",
     "typescript": "~5.9.3",
     "vite": "^7.3.1",

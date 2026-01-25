@@ -52,12 +52,14 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { useRepoStore } from '../stores/repo';
+import { formatFileSize, formatTokenCount } from '../utils/formatters';
+import { DEFAULT_TOKEN_LIMIT } from '../constants/limits';
 import { File, Database, Cpu, Folder } from 'lucide-vue-next';
 
 const store = useRepoStore();
 
 // Берем лимит из конфига
-const tokenLimit = computed(() => store.config.token_limit || 128000);
+const tokenLimit = computed(() => store.config.token_limit || DEFAULT_TOKEN_LIMIT);
 
 const percentage = computed(() => {
   if (tokenLimit.value <= 0) return 0;
@@ -65,16 +67,5 @@ const percentage = computed(() => {
 });
 
 const isOverLimit = computed(() => store.stats.tokens > tokenLimit.value);
-
-function formatFileSize(bytes: number): string {
-  if (bytes < 1024) return `${bytes} B`;
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
-  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
-}
-
-function formatTokenCount(tokens: number): string {
-  if (tokens < 1000) return `${tokens}`;
-  return `${(tokens / 1000).toFixed(1)}k`;
-}
 </script>
 

@@ -123,7 +123,7 @@
           <Loader2 :size="10" class="animate-spin inline" />
         </template>
         <template v-else-if="row.size !== null">
-          {{ formatSize(row.size) }}
+          {{ formatFileSizeCompact(row.size) }}
         </template>
       </div>
     </div>
@@ -132,8 +132,11 @@
 
 <script setup lang="ts">
 import { computed } from 'vue';
-import { useRepoStore, type FileRow } from '../stores/repo';
+import { useRepoStore } from '../stores/repo';
+import type { FileRow } from '../types/store';
 import { commands } from '../api/commands';
+import { formatFileSizeCompact } from '../utils/formatters';
+import { escapeHtmlSafe } from '../utils/dom';
 import { 
   ChevronRight, Folder, FolderOpen, Loader2, 
   File, FileCode, FileJson, FileType, FileImage, FileText,
@@ -169,7 +172,7 @@ const handleReveal = async () => {
 
 const highlightedName = computed(() => {
   if (!props.searchQuery || !props.searchQuery.trim()) {
-    return escapeHtml(props.row.name);
+    return escapeHtmlSafe(props.row.name);
   }
   
   const query = props.searchQuery.trim().toLowerCase();
@@ -178,21 +181,15 @@ const highlightedName = computed(() => {
   
   const index = lowerName.indexOf(query);
   if (index === -1) {
-    return escapeHtml(name);
+    return escapeHtmlSafe(name);
   }
   
-  const before = escapeHtml(name.substring(0, index));
-  const match = escapeHtml(name.substring(index, index + query.length));
-  const after = escapeHtml(name.substring(index + query.length));
+  const before = escapeHtmlSafe(name.substring(0, index));
+  const match = escapeHtmlSafe(name.substring(index, index + query.length));
+  const after = escapeHtmlSafe(name.substring(index + query.length));
   
   return `${before}<mark class="bg-yellow-200 dark:bg-yellow-900/50 text-yellow-900 dark:text-yellow-200 font-semibold rounded-sm px-0.5">${match}</mark>${after}`;
 });
-
-function escapeHtml(text: string): string {
-  const div = document.createElement('div');
-  div.textContent = text;
-  return div.innerHTML;
-}
 
 const isLoading = computed(() => store.loadingNodes.has(props.row.id));
 
@@ -213,14 +210,6 @@ const handleExpand = () => {
 const handleSelect = () => {
   emit('select', props.row);
 };
-
-
-function formatSize(bytes: number): string {
-  if (bytes === 0) return '';
-  if (bytes < 1024) return `${bytes}B`;
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(0)}KB`;
-  return `${(bytes / (1024 * 1024)).toFixed(1)}MB`;
-}
 
 function getFileIcon(filename: string) {
   const ext = filename.split('.').pop()?.toLowerCase();

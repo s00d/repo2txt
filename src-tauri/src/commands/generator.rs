@@ -612,3 +612,15 @@ pub async fn copy_from_cache_to_clipboard(
     );
     Ok(())
 }
+
+// Команда для получения полного сгенерированного контента
+#[tauri::command]
+pub async fn get_full_generated_content(
+    state: State<'_, Arc<AppState>>,
+) -> Result<String, String> {
+    let cache = state
+        .last_generated_content
+        .lock()
+        .map_err(|_| "Lock error")?;
+    cache.clone().ok_or("No content generated yet".to_string())
+}

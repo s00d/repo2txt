@@ -10,7 +10,7 @@
       @click.stop
     >
       <!-- Шапка -->
-      <div class="flex items-center justify-between px-6 py-4 border-b border-slate-100 dark:border-slate-700 bg-white dark:bg-slate-900">
+      <div class="flex items-center justify-between px-6 py-4 border-b border-slate-100 dark:border-slate-700 bg-white dark:bg-slate-900 select-none">
         <div>
           <h2 class="text-lg font-bold text-slate-800 dark:text-slate-200 flex items-center gap-2">
             <XCircle v-if="title.includes('Error')" :size="20" class="text-red-500" />

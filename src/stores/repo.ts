@@ -2,23 +2,19 @@ import { defineStore } from 'pinia';
 import { open } from '@tauri-apps/plugin-dialog';
 import { listen } from '@tauri-apps/api/event';
 import { LazyStore } from '@tauri-apps/plugin-store';
-import { commands, type FileNode, type AppStats, type GenerateResult, type FileUpdate, type AppConfig } from '../api/commands';
+import { commands } from '../api/commands';
+import type { FileNode, AppStats, GenerateResult, FileUpdate, AppConfig } from '../types/api';
+import type { FlattenedNode, FileRow } from '../types/store';
+import { DEFAULT_CONFIG } from '../constants/config';
+import { validateAndNormalizeConfig } from '../utils/validators';
+import { logError } from '../utils/errors';
 
 // Re-export типы для обратной совместимости
 export type { FileNode, AppStats, GenerateResult, AppConfig };
+export type { FlattenedNode, FileRow };
 
 // Инициализация стора (settings.json создастся в AppData)
 const settingsStore = new LazyStore('settings.json');
-
-export interface FlattenedNode extends FileNode {
-  depth: number;
-}
-
-// Интерфейс для виртуального скроллера (упрощенный, без текстовых линий)
-export interface FileRow extends FileNode {
-  depth: number;
-  // isLast и parentLines удалены - используем CSS indent guides
-}
 
 export const useRepoStore = defineStore('repo', {
   state: () => ({
@@ -32,16 +28,7 @@ export const useRepoStore = defineStore('repo', {
     searchQuery: '', // Поисковый запрос
     searchResults: [] as string[], // ID найденных узлов
     focusedNodeId: null as string | null, // ID сфокусированного узла для клавиатурной навигации
-    config: {
-      ignored_names: [],
-      ignored_folders: [],
-      binary_extensions: [],
-      token_limit: 128000,
-      max_file_size: 1024 * 1024,
-      output_template: "## {{path}}\n\n```{{language}}\n{{content}}\n```\n\n---\n\n",
-      theme: 'system',
-      output_filename: 'output.md',
-    } as AppConfig,
+    config: { ...DEFAULT_CONFIG } as AppConfig,
   }),
 
   getters: {
@@ -136,28 +123,25 @@ export const useRepoStore = defineStore('repo', {
       try {
         const defaultConfig = await commands.getDefaultConfig();
         const savedConfig = await settingsStore.get<AppConfig>('app_config');
+        
         if (savedConfig) {
-          // Убеждаемся, что все новые поля есть (для обратной совместимости)
-          if (savedConfig.token_limit === undefined) {
-            savedConfig.token_limit = defaultConfig.token_limit;
+          // Валидируем и нормализуем загруженную конфигурацию
+          const { config: validatedConfig, validation } = validateAndNormalizeConfig(savedConfig);
+          
+          // Логируем предупреждения, если есть
+          if (validation.warnings.length > 0) {
+            console.warn('Config validation warnings:', validation.warnings);
           }
-          if (savedConfig.max_file_size === undefined) {
-            savedConfig.max_file_size = defaultConfig.max_file_size;
+          
+          // Если есть критические ошибки, используем дефолт
+          if (!validation.valid) {
+            console.error('Config validation errors:', validation.errors);
+            console.warn('Using default config due to validation errors');
+            this.config = defaultConfig;
+          } else {
+            this.config = validatedConfig;
           }
-          if (!savedConfig.output_template) {
-            savedConfig.output_template = defaultConfig.output_template;
-          }
-          if (!savedConfig.theme) {
-            savedConfig.theme = defaultConfig.theme;
-          }
-          if (!savedConfig.output_filename) {
-            savedConfig.output_filename = defaultConfig.output_filename;
-          }
-          // Обратная совместимость: если ignored_folders нет, используем дефолтные значения
-          if (!savedConfig.ignored_folders || savedConfig.ignored_folders.length === 0) {
-            savedConfig.ignored_folders = [...defaultConfig.ignored_folders];
-          }
-          this.config = savedConfig;
+          
           // Применяем тему
           this.applyTheme();
         } else {
@@ -165,24 +149,15 @@ export const useRepoStore = defineStore('repo', {
           await this.saveSettings(defaultConfig);
         }
       } catch (error) {
-        console.error('Failed to load settings:', error);
+        logError(error, 'Load settings');
         // Fallback to default
         try {
           const defaultConfig = await commands.getDefaultConfig();
           this.config = defaultConfig;
         } catch (e) {
-          console.error('Failed to get default config:', e);
-          // Последний fallback - минимальный конфиг
-          this.config = {
-            ignored_names: [],
-            ignored_folders: [],
-            binary_extensions: [],
-            token_limit: 128000,
-            max_file_size: 1024 * 1024,
-            output_template: "## {{path}}\n\n```{{language}}\n{{content}}\n```\n\n---\n\n",
-            theme: 'system',
-            output_filename: 'output.md',
-          };
+          logError(e, 'Get default config');
+          // Последний fallback - используем дефолтный конфиг
+          this.config = { ...DEFAULT_CONFIG };
         }
         this.applyTheme();
       }
@@ -190,8 +165,23 @@ export const useRepoStore = defineStore('repo', {
 
     async saveSettings(newConfig: AppConfig) {
       try {
-        this.config = newConfig;
-        await settingsStore.set('app_config', newConfig);
+        // Валидируем и нормализуем конфигурацию перед сохранением
+        const { config: validatedConfig, validation } = validateAndNormalizeConfig(newConfig);
+        
+        // Логируем предупреждения
+        if (validation.warnings.length > 0) {
+          console.warn('Config validation warnings:', validation.warnings);
+        }
+        
+        // Если есть критические ошибки, выбрасываем исключение
+        if (!validation.valid) {
+          const errorMessage = `Config validation failed: ${validation.errors.join(', ')}`;
+          console.error(errorMessage);
+          throw new Error(errorMessage);
+        }
+        
+        this.config = validatedConfig;
+        await settingsStore.set('app_config', validatedConfig);
         await settingsStore.save(); // Принудительная запись на диск
         
         // Применяем тему
@@ -202,7 +192,8 @@ export const useRepoStore = defineStore('repo', {
           await this.openDirectory(this.rootPath);
         }
       } catch (error) {
-        console.error('Failed to save settings:', error);
+        logError(error, 'Save settings');
+        throw error; // Пробрасываем ошибку дальше для обработки в UI
       }
     },
 
@@ -217,7 +208,8 @@ export const useRepoStore = defineStore('repo', {
       } else if (theme === 'light') {
         isDark = false;
       } else {
-        // system
+        // system - используем системную тему
+        // useMediaQuery должен вызываться в setup функции, поэтому используем прямой вызов
         isDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
       }
       
@@ -226,8 +218,6 @@ export const useRepoStore = defineStore('repo', {
       } else {
         html.classList.remove('dark');
       }
-      
-      console.log(`Theme applied: ${theme} (isDark: ${isDark})`);
     },
 
     async openDirectory(customPath?: string) {

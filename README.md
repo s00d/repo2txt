@@ -90,9 +90,9 @@ The NPM wrapper automatically verifies signatures during installation.
 
 ```bash
 # If you encounter signing issues
-chmod +x /Applications/repo2txt
-xattr -cr /Applications/repo2txt
-codesign --force --deep --sign - /Applications/repo2txt
+chmod +x /Applications/repo2txt.app
+xattr -cr /Applications/repo2txt.app
+codesign --force --deep --sign - /Applications/repo2txt.app
 ```
 
 ## 🚀 Quick Start

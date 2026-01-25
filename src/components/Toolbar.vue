@@ -146,7 +146,7 @@
       <div class="flex flex-col h-[80vh] w-full overflow-hidden select-none">
         
         <!-- Статус (Header) -->
-        <div class="px-6 py-4 bg-white dark:bg-slate-900 border-b border-slate-100 dark:border-slate-700 shrink-0">
+        <div class="px-6 py-4 bg-white dark:bg-slate-900 border-b border-slate-100 dark:border-slate-700 shrink-0 select-none">
           <div v-if="modalContent?.success" class="flex items-start gap-3">
             <div class="mt-0.5 w-full">
               <p class="text-sm text-slate-600 dark:text-slate-300 font-medium mb-2">{{ modalContent.message }}</p>
@@ -167,10 +167,9 @@
         <div v-if="modalContent?.success && modalContent?.content" class="flex-1 flex flex-col min-h-0 overflow-hidden bg-slate-50 dark:bg-slate-950">
           
           <!-- Тулбар превью -->
-          <div class="flex items-center justify-between px-6 py-2 bg-slate-50 dark:bg-slate-800 border-b border-slate-200 dark:border-slate-700 shrink-0">
+          <div class="flex items-center justify-between px-6 py-2 bg-slate-50 dark:bg-slate-800 border-b border-slate-200 dark:border-slate-700 shrink-0 select-none">
             <span class="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider flex items-center gap-2">
               Preview
-              <span v-if="modalContent.isTruncated" class="px-1.5 py-0.5 rounded bg-amber-100 dark:bg-amber-900/30 text-amber-700 dark:text-amber-500 text-[10px]">First 50KB</span>
             </span>
             <CopyButton
               v-if="modalContent?.content"
@@ -199,10 +198,11 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted, onUnmounted } from 'vue';
-import { listen } from '@tauri-apps/api/event';
+import { ref } from 'vue';
 import { useRepoStore } from '../stores/repo';
-import { commands, type ProgressEvent } from '../api/commands';
+import { useSearch } from '../composables/useSearch';
+import { useGeneration } from '../composables/useGeneration';
+import { useNavigation } from '../composables/useNavigation';
 import Modal from './Modal.vue';
 import SettingsModal from './SettingsModal.vue';
 import CodePreview from './CodePreview.vue';
@@ -214,112 +214,12 @@ import {
 } from 'lucide-vue-next';
 
 const store = useRepoStore();
-const searchQuery = ref('');
-const isNavigating = ref(false);
 const isSettingsModalOpen = ref(false);
 
-const isGenerating = ref(false);
-const progress = ref<ProgressEvent | null>(null);
-const modalOpen = ref(false);
-const modalContent = ref<{
-  success: boolean;
-  message: string;
-  path?: string;
-  content?: string;
-  isTruncated?: boolean;
-} | null>(null);
-
-let unlistenProgress: (() => void) | null = null;
-let searchTimeout: ReturnType<typeof setTimeout> | null = null;
-
-onMounted(async () => {
-  unlistenProgress = await listen<ProgressEvent>('generation-progress', (event) => {
-    progress.value = event.payload;
-  });
-});
-
-onUnmounted(() => {
-  if (unlistenProgress) unlistenProgress();
-  if (searchTimeout) clearTimeout(searchTimeout);
-});
-
-const handleOpenDirectory = async () => {
-  await store.openDirectory();
-};
-
-const handleNavigateUp = async () => {
-  isNavigating.value = true;
-  try {
-    await store.navigateToParent();
-  } finally {
-    isNavigating.value = false;
-  }
-};
-
-const handleSearch = () => {
-  if (searchTimeout) {
-    clearTimeout(searchTimeout);
-  }
-  searchTimeout = setTimeout(() => {
-    store.searchNodes(searchQuery.value);
-  }, 300);
-};
-
-const clearSearch = () => {
-  searchQuery.value = '';
-  store.searchNodes('');
-};
-
-const handleRefresh = async () => {
-  if (store.rootPath) {
-    await store.openDirectory(store.rootPath);
-  }
-};
-
-const handleGenerate = async () => {
-  isGenerating.value = true;
-  progress.value = null;
-  modalOpen.value = false;
-
-  try {
-    const outputPath = store.config.output_filename || 'output.md';
-    const result = await store.generateMarkdown(outputPath);
-
-    modalContent.value = {
-      success: true,
-      message: `Markdown successfully saved!`,
-      path: outputPath,
-      content: result.preview_content,
-      isTruncated: result.is_truncated,
-    };
-    modalOpen.value = true;
-  } catch (error) {
-    console.error("Generation error:", error);
-    const msg = typeof error === 'string' 
-      ? error 
-      : (error instanceof Error ? error.message : 'Unknown error');
-    
-    modalContent.value = {
-      success: false,
-      message: msg,
-    };
-    modalOpen.value = true;
-  } finally {
-    isGenerating.value = false;
-    progress.value = null;
-  }
-};
-
-
-const openCurrentFolder = async () => {
-  if (store.rootPath) {
-    try {
-      await commands.revealInExplorer(store.rootPath);
-    } catch (e) {
-      console.error('Failed to reveal folder:', e);
-    }
-  }
-};
+// Используем composables
+const { searchQuery, handleSearch, clearSearch } = useSearch();
+const { isGenerating, progress, modalOpen, modalContent, handleGenerate } = useGeneration();
+const { isNavigating, handleOpenDirectory, handleNavigateUp, handleRefresh, openCurrentFolder } = useNavigation();
 </script>
 
 <style scoped>

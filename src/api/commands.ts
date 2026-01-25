@@ -1,112 +1,41 @@
 import { invoke } from '@tauri-apps/api/core';
 import { revealItemInDir } from '@tauri-apps/plugin-opener';
+import type {
+  FileNode,
+  FileUpdate,
+  ProgressEvent,
+  AppStats,
+  GenerateResult,
+  AppConfig,
+  SettingSection,
+  OpenDirectoryParams,
+  UpdateSelectionParams,
+  ToggleExpandedParams,
+  ScanDirectoryParams,
+  GenerateMarkdownParams,
+  SearchNodesParams,
+  ReadFileParams,
+  GetParentDirectoryParams,
+} from '../types/api';
 
-// Типы данных
-export interface FileNode {
-  id: string;
-  parent_id: string | null;
-  name: string;
-  path: string;
-  relative_path: string;
-  is_directory: boolean;
-  size: number | null; // null означает, что размер еще не загружен
-  token_count: number | null;
-  selected: boolean;
-  expanded: boolean;
-}
-
-export interface FileUpdate {
-  id: string;
-  size: number;
-  token_count: number;
-}
-
-export interface ProgressEvent {
-  current: number;
-  total: number;
-  stage: string; // "preparing", "processing", "writing", "completed"
-}
-
-export interface AppStats {
-  files: number;
-  size: number;
-  tokens: number;
-}
-
-export interface GenerateResult {
-  preview_content: string;
-  is_truncated: boolean;
-  stats: AppStats;
-}
-
-// Параметры для команд
-export interface AppConfig {
-  ignored_names: string[];
-  ignored_folders: string[];
-  binary_extensions: string[];
-  token_limit?: number; // Опционально для обратной совместимости
-  max_file_size?: number;
-  output_template?: string;
-  theme?: 'system' | 'light' | 'dark';
-  output_filename?: string;
-}
-
-export type SettingType = 
-  | { type: 'Text' }
-  | { type: 'Number'; options: { min?: number; max?: number; suffix?: string } }
-  | { type: 'Select'; options: { options: string[] } }
-  | { type: 'Tags' }
-  | { type: 'Textarea'; options: { rows: number } };
-
-export interface SettingField {
-  key: string;
-  label: string;
-  description?: string;
-  component: SettingType;
-}
-
-export interface SettingSection {
-  id: string;
-  label: string;
-  fields: SettingField[];
-}
-
-export interface OpenDirectoryParams {
-  path?: string;
-  config?: AppConfig;
-}
-
-export interface UpdateSelectionParams {
-  id: string;
-  selected: boolean;
-}
-
-export interface ToggleExpandedParams {
-  id: string;
-  expanded: boolean;
-}
-
-export interface ScanDirectoryParams {
-  id: string;
-  config?: AppConfig;
-}
-
-export interface GenerateMarkdownParams {
-  outputPath?: string;
-  config?: AppConfig;
-}
-
-export interface SearchNodesParams {
-  query: string;
-}
-
-export interface ReadFileParams {
-  id: string;
-}
-
-export interface GetParentDirectoryParams {
-  path: string;
-}
+// Re-export типы для обратной совместимости
+export type {
+  FileNode,
+  FileUpdate,
+  ProgressEvent,
+  AppStats,
+  GenerateResult,
+  AppConfig,
+  SettingSection,
+  OpenDirectoryParams,
+  UpdateSelectionParams,
+  ToggleExpandedParams,
+  ScanDirectoryParams,
+  GenerateMarkdownParams,
+  SearchNodesParams,
+  ReadFileParams,
+  GetParentDirectoryParams,
+};
 
 // API функции для вызова Rust команд
 export const commands = {
@@ -199,6 +128,11 @@ export const commands = {
 
   getDefaultConfig: (): Promise<AppConfig> => {
     return invoke('get_default_config');
+  },
+
+  // Получить полный сгенерированный контент из кэша
+  getFullGeneratedContent: (): Promise<string> => {
+    return invoke('get_full_generated_content');
   },
 };
 

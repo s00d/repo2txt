@@ -34,6 +34,7 @@ pub fn run() {
             commands::generator::generate_markdown,
             commands::generator::get_stats,
             commands::generator::copy_from_cache_to_clipboard,
+            commands::generator::get_full_generated_content,
             commands::file_ops::read_file,
             commands::file_ops::save_config,
             commands::file_ops::load_config,

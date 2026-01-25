@@ -14,9 +14,11 @@
 </template>
 
 <script setup lang="ts">
-import { onMounted, onUnmounted } from 'vue';
+import { onMounted, onUnmounted, watch } from 'vue';
 import { listen } from '@tauri-apps/api/event';
+import { useMediaQuery } from '@vueuse/core';
 import { useRepoStore } from './stores/repo';
+import type { DragDropEventPayload } from './types/events';
 import Toolbar from './components/Toolbar.vue';
 import FileTree from './components/FileTree.vue';
 import FilePreview from './components/FilePreview.vue';
@@ -24,9 +26,17 @@ import StatsPanel from './components/StatsPanel.vue';
 
 const store = useRepoStore();
 
+// Используем VueUse для отслеживания системной темы
+const isDarkMode = useMediaQuery('(prefers-color-scheme: dark)');
+
+// Автоматически применяем тему при изменении системной темы (если theme === 'system')
+watch([() => store.config.theme, isDarkMode], () => {
+  if (store.config.theme === 'system') {
+    store.applyTheme();
+  }
+});
+
 let dragDropUnlisten: (() => void) | null = null;
-let systemThemeListener: (() => void) | null = null;
-let mediaQuery: MediaQueryList | null = null;
 
 onMounted(async () => {
   // Включаем прослушку событий
@@ -34,22 +44,12 @@ onMounted(async () => {
   // Загружаем настройки перед открытием папки
   await store.loadSettings();
   
-  // Слушаем системные изменения темы
-  systemThemeListener = () => {
-    if (store.config.theme === 'system') {
-      store.applyTheme();
-    }
-  };
-  
-  mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
-  mediaQuery.addEventListener('change', systemThemeListener);
-  
   // Автоматически загружаем текущую директорию при запуске
   await store.loadCurrentDirectory();
   
   // Слушаем событие перетаскивания файлов на окно
   try {
-    dragDropUnlisten = await listen('tauri://drag-drop', async (event: any) => {
+    dragDropUnlisten = await listen<DragDropEventPayload>('tauri://drag-drop', async (event) => {
       const paths = event.payload.paths;
       if (paths && paths.length > 0) {
         // Берем первый путь
@@ -64,10 +64,6 @@ onMounted(async () => {
 });
 
 onUnmounted(() => {
-  // Очистка слушателя системной темы
-  if (mediaQuery && systemThemeListener) {
-    mediaQuery.removeEventListener('change', systemThemeListener);
-  }
   // Очистка слушателя drag-drop
   if (dragDropUnlisten) {
     dragDropUnlisten();

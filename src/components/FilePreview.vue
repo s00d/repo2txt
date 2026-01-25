@@ -66,6 +66,8 @@
 import { ref, watch, computed } from 'vue';
 import { commands } from '../api/commands';
 import { useRepoStore } from '../stores/repo';
+import { formatFileSize } from '../utils/formatters';
+import { getErrorMessage } from '../utils/errors';
 import CodePreview from './CodePreview.vue';
 import { FileText, Loader2, AlertCircle } from 'lucide-vue-next';
 import UiBadge from './ui/UiBadge.vue';
@@ -105,26 +107,11 @@ watch(filePath, async (newPath) => {
     size.value = node?.size || 0;
     truncated.value = fileContent.includes('--- TRUNCATED');
   } catch (err) {
-    console.error("Read file error:", err);
-    if (typeof err === 'string') {
-      error.value = err;
-    } else if (err instanceof Error) {
-      error.value = err.message;
-    } else {
-      error.value = JSON.stringify(err);
-    }
+    error.value = getErrorMessage(err);
     content.value = ''; // Очищаем контент при ошибке
   } finally {
     loading.value = false;
   }
 });
-
-
-function formatFileSize(bytes: number): string {
-  if (bytes === 0) return '0 B';
-  if (bytes < 1024) return `${bytes} B`;
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
-  return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
-}
 </script>
 
