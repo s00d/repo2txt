@@ -12,6 +12,10 @@
   --accent-color: #0284c7; /* Sky-600 */
   --text-primary: #334155; /* Slate-700 */
   --text-secondary: #64748b; /* Slate-500 */
+  
+  /* File Tree UI Constants */
+  --file-tree-item-height: 26px; /* Высота одного элемента в дереве файлов */
+  --file-tree-overscan: 10; /* Количество элементов для рендера вне видимой области */
 }
 
 :root.dark {

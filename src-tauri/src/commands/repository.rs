@@ -241,13 +241,13 @@ pub async fn open_directory(
                     .strip_prefix(&root_path_buf)
                     .map(|p| p.to_string_lossy().to_string())
                     .unwrap_or_else(|_| entry_path.to_string_lossy().to_string());
-                
+
                 // Проверяем, содержит ли путь игнорируемые папки
                 // В Rust пути всегда используют '/' в строковом представлении
                 let should_ignore_folder = relative_path_str
                     .split('/')
                     .any(|component| app_config_clone.ignored_folders.contains(component));
-                
+
                 if should_ignore_folder {
                     continue;
                 }
@@ -401,7 +401,10 @@ async fn analyze_files_background(
 
                 // Дополнительная проверка: пропускаем файлы из игнорируемых папок
                 // (на случай, если они все же попали в список)
-                if id.split('/').any(|component| component == ".git" || component == "node_modules") {
+                if id
+                    .split('/')
+                    .any(|component| component == ".git" || component == "node_modules")
+                {
                     return None;
                 }
 
@@ -525,7 +528,9 @@ pub async fn get_tree(state: State<'_, std::sync::Arc<AppState>>) -> Result<Vec<
 }
 
 #[tauri::command]
-pub async fn get_state(state: State<'_, std::sync::Arc<AppState>>) -> Result<HashMap<String, FileNode>, String> {
+pub async fn get_state(
+    state: State<'_, std::sync::Arc<AppState>>,
+) -> Result<HashMap<String, FileNode>, String> {
     let nodes_map = state.nodes.lock().map_err(|_| "Failed to lock nodes")?;
     Ok(nodes_map.clone())
 }
@@ -593,13 +598,13 @@ pub async fn scan_directory(
                     .strip_prefix(Path::new(&root))
                     .map(|p| p.to_string_lossy().to_string())
                     .unwrap_or_else(|_| entry_path.to_string_lossy().to_string());
-                
+
                 // Проверяем, содержит ли путь игнорируемые папки
                 // В Rust пути всегда используют '/' в строковом представлении
                 let should_ignore_folder = relative_path_str
                     .split('/')
                     .any(|component| app_config.ignored_folders.contains(component));
-                
+
                 if should_ignore_folder {
                     continue;
                 }

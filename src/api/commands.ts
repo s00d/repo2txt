@@ -173,11 +173,6 @@ export const commands = {
     return invoke<FileNode[]>('load_config');
   },
 
-  // Clipboard command
-  copyToClipboard: (): Promise<void> => {
-    return invoke('copy_from_cache_to_clipboard');
-  },
-
   // Selection commands
   selectAll: (): Promise<void> => {
     return invoke('select_all');

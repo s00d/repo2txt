@@ -23,7 +23,12 @@
     </div>
 
     <!-- ВИРТУАЛЬНЫЙ СПИСОК -->
-    <div v-else ref="scrollElement" class="flex-1 h-full w-full custom-scrollbar overflow-auto">
+    <div 
+      v-else 
+      ref="scrollElement" 
+      class="flex-1 min-h-0 w-full custom-scrollbar overflow-auto"
+      @scroll="handleScroll"
+    >
       <div :style="{ height: `${totalHeight}px`, position: 'relative' }">
         <div
           :style="{
@@ -63,24 +68,38 @@ import { ref, computed, watch, onMounted, onUnmounted } from 'vue';
 import { useRepoStore, type FileRow as FileRowType } from '../stores/repo';
 import FileRow from './FileRow.vue';
 import { Loader2 } from 'lucide-vue-next';
+import { FILE_TREE_ITEM_HEIGHT, FILE_TREE_OVERSCAN } from '../constants/ui';
 
 const store = useRepoStore();
 const scrollElement = ref<HTMLElement | null>(null);
 const treeContainer = ref<HTMLElement | null>(null);
 
-const ITEM_HEIGHT = 28;
-const OVERSCAN = 5; // Количество элементов для рендера вне видимой области
+// Используем константы из единого источника (constants/ui.ts)
+// Эти значения должны соответствовать CSS переменным в style.css:
+// - --file-tree-item-height
+// - --file-tree-overscan
+const ITEM_HEIGHT = FILE_TREE_ITEM_HEIGHT;
+const OVERSCAN = FILE_TREE_OVERSCAN;
 
 const visibleRows = computed(() => store.visibleRows);
 const scrollTop = ref(0);
 const containerHeight = ref(800);
 
 const visibleRange = computed(() => {
-  const start = Math.max(0, Math.floor(scrollTop.value / ITEM_HEIGHT) - OVERSCAN);
+  if (visibleRows.value.length === 0) {
+    return { start: 0, end: 0 };
+  }
+  
+  // Убеждаемся, что containerHeight валиден
+  const height = Math.max(100, containerHeight.value);
+  const currentScrollTop = scrollTop.value;
+  
+  const start = Math.max(0, Math.floor(currentScrollTop / ITEM_HEIGHT) - OVERSCAN);
   const end = Math.min(
     visibleRows.value.length,
-    Math.ceil((scrollTop.value + containerHeight.value) / ITEM_HEIGHT) + OVERSCAN
+    Math.ceil((currentScrollTop + height) / ITEM_HEIGHT) + OVERSCAN
   );
+  
   return { start, end };
 });
 
@@ -91,15 +110,25 @@ const visibleItems = computed(() => {
 const totalHeight = computed(() => visibleRows.value.length * ITEM_HEIGHT);
 const startOffset = computed(() => visibleRange.value.start * ITEM_HEIGHT);
 
-const handleScroll = () => {
-  if (scrollElement.value) {
-    scrollTop.value = scrollElement.value.scrollTop;
+const handleScroll = (event: Event) => {
+  const element = event.target as HTMLElement;
+  if (element) {
+    const newScrollTop = element.scrollTop;
+    // Всегда обновляем scrollTop для реактивности
+    scrollTop.value = newScrollTop;
   }
 };
 
 const handleResize = () => {
   if (scrollElement.value) {
-    containerHeight.value = scrollElement.value.clientHeight;
+    // Используем getBoundingClientRect для более точного измерения
+    const rect = scrollElement.value.getBoundingClientRect();
+    const newHeight = rect.height;
+    
+    // Обновляем только если высота действительно изменилась
+    if (Math.abs(containerHeight.value - newHeight) > 1) {
+      containerHeight.value = newHeight;
+    }
   }
 };
 
@@ -188,12 +217,33 @@ const scrollToIndex = (index: number) => {
   }
 };
 
+let resizeObserver: ResizeObserver | null = null;
+
 onMounted(() => {
   if (scrollElement.value) {
-    scrollElement.value.addEventListener('scroll', handleScroll, { passive: true });
-    window.addEventListener('resize', handleResize);
-    handleResize();
+    // Используем ResizeObserver для более точного отслеживания изменений размера
+    resizeObserver = new ResizeObserver((entries) => {
+      for (const entry of entries) {
+        if (entry.target === scrollElement.value) {
+          const newHeight = entry.contentRect.height;
+          if (Math.abs(containerHeight.value - newHeight) > 1) {
+            containerHeight.value = newHeight;
+          }
+        }
+      }
+    });
+    resizeObserver.observe(scrollElement.value);
+    
+    // Инициализируем высоту и scrollTop сразу
+    requestAnimationFrame(() => {
+      if (scrollElement.value) {
+        handleResize();
+        scrollTop.value = scrollElement.value.scrollTop;
+      }
+    });
   }
+  
+  window.addEventListener('resize', handleResize);
   
   // Устанавливаем фокус на контейнер для клавиатурной навигации
   if (treeContainer.value) {
@@ -202,16 +252,38 @@ onMounted(() => {
 });
 
 onUnmounted(() => {
-  if (scrollElement.value) {
-    scrollElement.value.removeEventListener('scroll', handleScroll);
-    window.removeEventListener('resize', handleResize);
+  window.removeEventListener('resize', handleResize);
+  if (resizeObserver) {
+    resizeObserver.disconnect();
+    resizeObserver = null;
   }
 });
 
-watch(visibleRows, () => {
+watch(visibleRows, (newRows, oldRows) => {
   // При изменении списка узлов не сбрасываем скролл (лучше UX)
-  // Можно добавить опцию для сброса при необходимости
-});
+  // Но убеждаемся, что контейнер обновлен для правильного расчета видимого диапазона
+  if (scrollElement.value) {
+    // Используем nextTick для гарантии, что DOM обновлен
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        if (scrollElement.value) {
+          // Обновляем высоту контейнера
+          const rect = scrollElement.value.getBoundingClientRect();
+          const newHeight = rect.height;
+          
+          // Всегда обновляем высоту, даже если она не изменилась значительно
+          // Это важно при разворачивании папок
+          if (newHeight > 0) {
+            containerHeight.value = newHeight;
+          }
+          
+          // Принудительно обновляем scrollTop для пересчета видимого диапазона
+          scrollTop.value = scrollElement.value.scrollTop;
+        }
+      });
+    });
+  }
+}, { flush: 'post' });
 
 // Сбрасываем фокус при изменении директории
 watch(() => store.rootPath, () => {

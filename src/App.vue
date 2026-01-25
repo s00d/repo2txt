@@ -1,11 +1,11 @@
 <template>
   <div class="flex flex-col h-screen bg-slate-50 dark:bg-slate-900">
     <Toolbar />
-    <div class="flex flex-1 overflow-hidden bg-white dark:bg-slate-900">
-      <div class="w-3/5 border-r border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900">
+    <div class="flex flex-1 min-h-0 overflow-hidden bg-white dark:bg-slate-900">
+      <div class="w-3/5 h-full min-h-0 border-r border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900">
         <FileTree />
       </div>
-      <div class="w-2/5 bg-white dark:bg-slate-900">
+      <div class="w-2/5 h-full min-h-0 bg-white dark:bg-slate-900">
         <FilePreview />
       </div>
     </div>

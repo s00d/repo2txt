@@ -1,6 +1,7 @@
 <template>
   <div
-    class="group flex items-center h-[26px] cursor-pointer select-none transition-colors relative pr-2"
+    class="group flex items-center cursor-pointer select-none transition-colors relative pr-2"
+    style="height: var(--file-tree-item-height);"
     :class="[
       row.selected 
         ? 'bg-blue-100 dark:bg-blue-900' 
@@ -108,14 +109,12 @@
         </button>
 
         <!-- Copy Path -->
-        <button
-          class="p-1 hover:bg-slate-200 dark:hover:bg-slate-700 rounded text-slate-400 hover:text-green-600 dark:hover:text-green-400 transition-colors"
-          @click.stop="handleCopyPath"
-          :title="copied ? 'Copied!' : 'Copy path'"
-        >
-          <Check v-if="copied" :size="14" class="text-green-600 dark:text-green-400" />
-          <Copy v-else :size="14" />
-        </button>
+        <CopyButton
+          :text="row.path"
+          notification-title="Path copied"
+          notification-body="File path has been copied to clipboard"
+          button-class="p-1 hover:bg-slate-200 dark:hover:bg-slate-700 rounded text-slate-400 hover:text-green-600 dark:hover:text-green-400 transition-colors"
+        />
       </div>
       
       <!-- Size / Loader -->
@@ -132,15 +131,15 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref } from 'vue';
-import { writeText } from '@tauri-apps/plugin-clipboard-manager';
+import { computed } from 'vue';
 import { useRepoStore, type FileRow } from '../stores/repo';
 import { commands } from '../api/commands';
 import { 
   ChevronRight, Folder, FolderOpen, Loader2, 
   File, FileCode, FileJson, FileType, FileImage, FileText,
-  Copy, Check, ArrowDownToLine, FolderSymlink
+  ArrowDownToLine, FolderSymlink
 } from 'lucide-vue-next';
+import { CopyButton } from './ui';
 
 const props = defineProps<{
   row: FileRow;
@@ -155,7 +154,6 @@ const emit = defineEmits<{
 }>();
 
 const store = useRepoStore();
-const copied = ref(false);
 
 const handleSetAsRoot = () => {
   store.openDirectory(props.row.path);
@@ -216,17 +214,6 @@ const handleSelect = () => {
   emit('select', props.row);
 };
 
-const handleCopyPath = async () => {
-  try {
-    await writeText(props.row.path);
-    copied.value = true;
-    setTimeout(() => {
-      copied.value = false;
-    }, 2000);
-  } catch (error) {
-    console.error('Failed to copy path:', error);
-  }
-};
 
 function formatSize(bytes: number): string {
   if (bytes === 0) return '';

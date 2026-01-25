@@ -3,8 +3,8 @@ use std::collections::HashSet;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct AppConfig {
-    pub ignored_names: HashSet<String>, // Имена файлов для игнора
-    pub ignored_folders: HashSet<String>, // Имена папок для игнора
+    pub ignored_names: HashSet<String>,     // Имена файлов для игнора
+    pub ignored_folders: HashSet<String>,   // Имена папок для игнора
     pub binary_extensions: HashSet<String>, // Расширения (png, exe)
     #[serde(default = "default_token_limit")]
     pub token_limit: usize, // Лимит токенов для визуального предупреждения

@@ -44,13 +44,19 @@ pub fn get_app_settings_schema() -> Vec<SettingSection> {
                     label: "Interface Theme".to_string(),
                     description: Some("Choose your preferred color scheme.".to_string()),
                     component: SettingType::Select {
-                        options: vec!["system".to_string(), "light".to_string(), "dark".to_string()],
+                        options: vec![
+                            "system".to_string(),
+                            "light".to_string(),
+                            "dark".to_string(),
+                        ],
                     },
                 },
                 SettingField {
                     key: "token_limit".to_string(),
                     label: "Token Limit Warning".to_string(),
-                    description: Some("Progress bar turns red when this limit is exceeded.".to_string()),
+                    description: Some(
+                        "Progress bar turns red when this limit is exceeded.".to_string(),
+                    ),
                     component: SettingType::Number {
                         min: Some(1000),
                         max: None,
@@ -113,4 +119,3 @@ pub fn get_app_settings_schema() -> Vec<SettingSection> {
         },
     ]
 }
-

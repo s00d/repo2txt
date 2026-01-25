@@ -12,6 +12,7 @@
     "clipboard-manager:allow-read-text",
     "dialog:allow-open",
     "dialog:allow-save",
-    "store:default"
+    "store:default",
+    "notification:default"
   ]
 }

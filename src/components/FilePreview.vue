@@ -41,15 +41,13 @@
             <span>{{ formatFileSize(size) }}</span>
           </div>
           <div class="h-3 w-px bg-slate-300 dark:bg-slate-600"></div>
-          <button 
-            @click="copyContent" 
-            class="p-1.5 hover:bg-white dark:hover:bg-slate-800 hover:shadow-sm hover:text-blue-600 rounded transition-all text-slate-500 dark:text-slate-400 focus:outline-none active:scale-95"
-            :class="copied ? 'text-green-600 hover:text-green-700' : ''"
-            :title="copied ? 'Copied!' : 'Copy content'"
-          >
-            <Check v-if="copied" :size="14" />
-            <Copy v-else :size="14" />
-          </button>
+          <CopyButton
+            v-if="content"
+            :text="content"
+            notification-title="File content copied"
+            notification-body="File content has been copied to clipboard"
+            button-class="p-1.5 hover:bg-white dark:hover:bg-slate-800 hover:shadow-sm hover:text-blue-600 rounded transition-all text-slate-500 dark:text-slate-400 focus:outline-none active:scale-95"
+          />
         </div>
       </div>
 
@@ -66,12 +64,12 @@
 
 <script setup lang="ts">
 import { ref, watch, computed } from 'vue';
-import { writeText } from '@tauri-apps/plugin-clipboard-manager';
 import { commands } from '../api/commands';
 import { useRepoStore } from '../stores/repo';
 import CodePreview from './CodePreview.vue';
-import { FileText, Loader2, AlertCircle, Copy, Check } from 'lucide-vue-next';
+import { FileText, Loader2, AlertCircle } from 'lucide-vue-next';
 import UiBadge from './ui/UiBadge.vue';
+import { CopyButton } from './ui';
 
 const store = useRepoStore();
 const filePath = computed(() => store.selectedFilePath);
@@ -80,7 +78,6 @@ const size = ref(0);
 const truncated = ref(false);
 const loading = ref(false);
 const error = ref<string | null>(null);
-const copied = ref(false);
 
 const lineCount = computed(() => {
   if (!content.value) return 0;
@@ -93,8 +90,7 @@ watch(filePath, async (newPath) => {
     return; 
   }
   loading.value = true; 
-  error.value = null; 
-  copied.value = false;
+  error.value = null;
   // Не очищаем content сразу, чтобы избежать мигания, если загрузка быстрая
   // content.value = '';
 
@@ -123,16 +119,6 @@ watch(filePath, async (newPath) => {
   }
 });
 
-async function copyContent() {
-  if (!content.value) return;
-  try {
-    await writeText(content.value);
-    copied.value = true;
-    setTimeout(() => copied.value = false, 2000);
-  } catch (e) {
-    console.error(e);
-  }
-}
 
 function formatFileSize(bytes: number): string {
   if (bytes === 0) return '0 B';

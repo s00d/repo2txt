@@ -1,5 +1,5 @@
-use crate::models::{AppConfig, FileNode};
 use crate::models::ui::{get_app_settings_schema, SettingSection};
+use crate::models::{AppConfig, FileNode};
 use crate::state::AppState;
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
@@ -71,17 +71,21 @@ const MAX_PREVIEW_SIZE: u64 = 100 * 1024; // 100KB
 #[tauri::command]
 pub async fn read_file(id: String, state: State<'_, Arc<AppState>>) -> Result<String, String> {
     log::debug!("Reading file with ID: {}", id);
-    
+
     // Получаем путь. Важно: ID должен совпадать с тем, что в мапе.
     let (file_path, file_size) = {
         let nodes_map = state.nodes.lock().map_err(|_| "Failed to lock nodes")?;
-        
+
         // Логируем для отладки, если файл не найден
         if !nodes_map.contains_key(&id) {
-            log::error!("File ID '{}' not found in nodes map. Total nodes: {}", id, nodes_map.len());
+            log::error!(
+                "File ID '{}' not found in nodes map. Total nodes: {}",
+                id,
+                nodes_map.len()
+            );
             return Err(format!("File not found in index: {}", id));
         }
-        
+
         let node = nodes_map.get(&id).unwrap();
 
         if node.is_directory {

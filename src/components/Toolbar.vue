@@ -172,13 +172,15 @@
               Preview
               <span v-if="modalContent.isTruncated" class="px-1.5 py-0.5 rounded bg-amber-100 dark:bg-amber-900/30 text-amber-700 dark:text-amber-500 text-[10px]">First 50KB</span>
             </span>
-            <button
-              class="flex items-center gap-2 px-3 py-1.5 bg-white dark:bg-slate-700 hover:bg-slate-50 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-200 text-xs font-medium rounded-md transition-colors border border-slate-200 dark:border-slate-600 shadow-sm"
-              @click="handleCopyToClipboard"
-            >
-              <Copy :size="14" />
-              Copy Full Content
-            </button>
+            <CopyButton
+              v-if="modalContent?.content"
+              :text="modalContent.content"
+              label="Copy Full Content"
+              show-label
+              notification-title="Content copied"
+              notification-body="Full content has been copied to clipboard"
+              button-class="flex items-center gap-2 px-3 py-1.5 bg-white dark:bg-slate-700 hover:bg-slate-50 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-200 text-xs font-medium rounded-md transition-colors border border-slate-200 dark:border-slate-600 shadow-sm"
+            />
           </div>
 
           <!-- Текстовая область -->
@@ -205,9 +207,10 @@ import Modal from './Modal.vue';
 import SettingsModal from './SettingsModal.vue';
 import CodePreview from './CodePreview.vue';
 import UiButton from './ui/UiButton.vue';
+import { CopyButton } from './ui';
 import { 
   ArrowUp, FolderOpen, Search, X, Settings, Download, 
-  Loader2, MoreHorizontal, CheckSquare, Square, Minimize2, RefreshCw, FolderSymlink, Copy, FileText
+  Loader2, MoreHorizontal, CheckSquare, Square, Minimize2, RefreshCw, FolderSymlink, FileText
 } from 'lucide-vue-next';
 
 const store = useRepoStore();
@@ -307,15 +310,6 @@ const handleGenerate = async () => {
   }
 };
 
-const handleCopyToClipboard = async () => {
-  try {
-    await commands.copyToClipboard();
-    alert('Full content copied to clipboard!');
-  } catch (error) {
-    const errorMessage = error instanceof Error ? error.message : String(error);
-    alert('Failed to copy: ' + errorMessage);
-  }
-};
 
 const openCurrentFolder = async () => {
   if (store.rootPath) {
