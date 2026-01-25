@@ -3,12 +3,40 @@
 const fs = require('fs');
 const path = require('path');
 
-const version = process.argv[2];
+let version = process.argv[2];
 
+// Если версия не передана, извлекаем текущую и увеличиваем на 0.0.1
 if (!version) {
-  console.error('Usage: node scripts/update-version.cjs <version>');
-  console.error('Example: node scripts/update-version.cjs 2.0.1');
-  process.exit(1);
+  const rootDir = path.join(__dirname, '..');
+  const packageJsonPath = path.join(rootDir, 'package.json');
+  
+  if (!fs.existsSync(packageJsonPath)) {
+    console.error('Error: package.json not found');
+    process.exit(1);
+  }
+  
+  const packageJson = JSON.parse(fs.readFileSync(packageJsonPath, 'utf8'));
+  const currentVersion = packageJson.version;
+  
+  if (!currentVersion) {
+    console.error('Error: No version found in package.json');
+    process.exit(1);
+  }
+  
+  // Увеличиваем patch версию (X.Y.Z -> X.Y.Z+1)
+  const versionParts = currentVersion.split('.');
+  if (versionParts.length !== 3) {
+    console.error(`Error: Invalid version format: ${currentVersion}. Expected X.Y.Z`);
+    process.exit(1);
+  }
+  
+  const major = parseInt(versionParts[0], 10);
+  const minor = parseInt(versionParts[1], 10);
+  const patch = parseInt(versionParts[2], 10) + 1;
+  
+  version = `${major}.${minor}.${patch}`;
+  console.log(`Current version: ${currentVersion}`);
+  console.log(`New version: ${version}\n`);
 }
 
 // Проверка формата версии
