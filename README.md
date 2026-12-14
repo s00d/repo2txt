@@ -4,7 +4,7 @@
 [![npm version](https://img.shields.io/npm/v/repo2txt/latest?style=for-the-badge)](https://www.npmjs.com/package/repo2txt)
 [![License](https://img.shields.io/npm/l/repo2txt?style=for-the-badge)](https://www.npmjs.com/package/repo2txt)
 [![GitHub stars](https://img.shields.io/github/stars/s00d/repo2txt?style=for-the-badge)](https://github.com/s00d/repo2txt)
-[![Donate](https://img.shields.io/badge/Donate-Donationalerts-ff4081?style=for-the-badge)](https://www.donationalerts.com/r/s00d88)
+[![Donate](https://img.shields.io/badge/Donate-DALink-ff4081?style=for-the-badge)](https://dalink.to/s00d88)
 
 A high-performance desktop application for preparing code context for LLMs (ChatGPT, Claude, etc.). It allows you to interactively select files and folders, visualize your project structure, and generate a single Markdown file with optimized tokens.
 
